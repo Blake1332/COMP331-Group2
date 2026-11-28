@@ -1,6 +1,6 @@
 import pandas as pd
 
-def parse_flags( value ):
+def parse_flags( value ) -> dict:
     if pd.isna( value ):
         return {}
 
