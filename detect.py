@@ -231,7 +231,7 @@ def detect_peer( row, currentDate, history, today ) -> list[str]:
 def detect_multi( row, currentDate, history, today ) -> list[str]:
     flagged = set()
 
-    flagged.update( detect_threshold( row, currentDate, history, today ) )
+    flagged.update( detect_zero( row, currentDate, history, today ) )
     flagged.update( detect_outlier( row, currentDate, history, today ) )
 
     return flagged

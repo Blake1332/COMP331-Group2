@@ -160,10 +160,79 @@ def impute_interpolate( row, currentDate, history, today ) -> dict:
 
     return result
 
+def impute_linear_regression(row, currentDate, history, today) -> dict:
+    """Estimate flagged price fields using a multiple linear regression.
+
+    For each target field, train on prior valid rows for this ticker. The other
+    available price fields are predictors. Rows with missing or flagged target
+    or predictor values are excluded from training.
+    """
+    affected = set()
+    for fields in parse_flags(row.get("flags")).values():
+        affected.update(fields)
+
+    result = {}
+    price_fields = ["open", "dayHigh", "dayLow", "currentPrice"]
+    past_rows = history.get(row.get("symbol"), [])
+
+    for target in affected:
+        predictors = [field for field in price_fields if field != target]
+        usable_predictors = []
+        for field in predictors:
+            value = row.get(field)
+            if pd.notna(value) and not was_flagged(row, field):
+                usable_predictors.append(field)
+
+        # Regression needs a usable target and at least one predictor today.
+        if not usable_predictors:
+            result[target] = None
+            continue
+
+        training_x, training_y = [], []
+        for past in past_rows:
+            target_value = past.get(target)
+            if pd.isna(target_value) or was_flagged(past, target):
+                continue
+
+            values = []
+            complete = True
+            for field in usable_predictors:
+                value = past.get(field)
+                if pd.isna(value) or was_flagged(past, field):
+                    complete = False
+                    break
+                values.append(float(value))
+
+            if complete:
+                training_x.append(values)
+                training_y.append(float(target_value))
+
+        # Require enough historical observations to fit a stable small model.
+        if len(training_y) < max(8, len(usable_predictors) + 2):
+            result[target] = None
+            continue
+
+        try:
+            import numpy as np
+            x = np.asarray(training_x, dtype=float)
+            y = np.asarray(training_y, dtype=float)
+            # Add an intercept column; least squares also handles correlated
+            # predictors without requiring an extra dependency such as sklearn.
+            design = np.column_stack((np.ones(len(x)), x))
+            coefficients, _, _, _ = np.linalg.lstsq(design, y, rcond=None)
+            current_x = np.asarray([float(row[field]) for field in usable_predictors])
+            prediction = float(coefficients[0] + np.dot(coefficients[1:], current_x))
+            result[target] = prediction if np.isfinite(prediction) else None
+        except (ValueError, TypeError, FloatingPointError):
+            result[target] = None
+
+    return result
+
 
 IMPUTORS = {
     "locf": impute_locf,
     "mean": impute_mean,
     "median": impute_median,
     "interpolate": impute_interpolate,
+    "linear_regression": impute_linear_regression, 
 }
