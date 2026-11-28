@@ -228,11 +228,12 @@ def detect_peer( row, currentDate, history, today ) -> list[str]:
     return flagged
 
 
-def detect_multi( row, currentDate, history, today ) -> list[str]:
+def detect_all( row, currentDate, history, today ) -> list[str]:
     flagged = set()
 
-    flagged.update( detect_zero( row, currentDate, history, today ) )
-    flagged.update( detect_outlier( row, currentDate, history, today ) )
+    for detector in DETECTORS.values():
+        if detector is not detect_all:
+            flagged.update( detector( row, currentDate, history, today ) )
 
     return flagged
 
@@ -242,5 +243,5 @@ DETECTORS = {
     "bar": detect_bar,
     "outlier": detect_outlier,
     "peer": detect_peer,
-    "multi": detect_multi,
+    "all": detect_all,
 }
