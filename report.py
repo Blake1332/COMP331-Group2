@@ -30,7 +30,7 @@ def summarize_detector( name: str, flagged: pd.Series, error: pd.Series ) -> dic
     }
 
 def summarize_imputor( name: str, df: pd.DataFrame, flagged: pd.Series ) -> dict:
-    fields_flagged = df.loc[flagged].apply( flagged_fields ) # Create series of each rows flagged fields
+    fields_flagged = df["flags"].apply( flagged_fields ) # Create series of each rows flagged fields
 
     actual = []
     predicted = []
@@ -40,8 +40,8 @@ def summarize_imputor( name: str, df: pd.DataFrame, flagged: pd.Series ) -> dict
         original = pd.to_numeric( df[f"og_{field}"], errors="coerce" )
         current = pd.to_numeric( df[field], errors="coerce" )
 
-        was_flagged = fields_flagged.apply( lambda s: field in s )
-        was_bad = ( current != original ) & ~( current.isna() & original.isna() )
+        was_flagged = fields_flagged.apply( lambda s: field in s ) # Did detector flag the field?
+        was_bad = ( current != original ) & ~( current.isna() & original.isna() ) # Was the field changed?
 
         mask = flagged & was_flagged & was_bad
 
