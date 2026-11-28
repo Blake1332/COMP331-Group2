@@ -4,7 +4,7 @@ import numpy as np
 from detect import DETECTORS
 from impute import IMPUTORS
 from vars import FIELDS
-from utils import parse_flags
+from utils import parse_flags, flagged_fields
 
 def divide( a, b ):
     return round( a / b, 4 ) if b else np.nan
@@ -30,14 +30,25 @@ def summarize_detector( name: str, flagged: pd.Series, error: pd.Series ) -> dic
     }
 
 def summarize_imputor( name: str, df: pd.DataFrame, flagged: pd.Series ) -> dict:
-    sub = df.loc[flagged]
+    fields_flagged = df.loc[flagged].apply( flagged_fields ) # Create series of each rows flagged fields
 
     actual = []
     predicted = []
+    attempted = 0
 
     for field in FIELDS:
-        original = pd.to_numeric( sub[f"og_{field}"], errors="coerce" )
-        imputed = pd.to_numeric( sub[f"{name}_{field}"], errors="coerce" )
+        original = pd.to_numeric( df[f"og_{field}"], errors="coerce" )
+        current = pd.to_numeric( df[field], errors="coerce" )
+
+        was_flagged = fields_flagged.apply( lambda s: field in s )
+        was_bad = ( current != original ) & ~( current.isna() & original.isna() )
+
+        mask = flagged & was_flagged & was_bad
+
+        attempted += int( mask.sum() )
+
+        original = original[mask]
+        imputed = pd.to_numeric( df.loc[mask, f"{name}_{field}"], errors="coerce" )
 
         valid = original.notna() & imputed.notna()
 
@@ -49,8 +60,6 @@ def summarize_imputor( name: str, df: pd.DataFrame, flagged: pd.Series ) -> dict
 
     errors = ( predicted - actual ).abs()
     pct = errors / actual.abs().replace( 0, np.nan ) * 100
-
-    attempted = len( sub ) * len( FIELDS )
 
     return {
         "imputor": name,
