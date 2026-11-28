@@ -125,7 +125,7 @@ def impute_median( row, currentDate, history, today ) -> dict:
     return result
 
 
-def impute_interpolate( row, currentDate, history, today ) -> dict:
+def impute_interpolate( row, currentDate, history, today ) -> dict: 
     affected = set()
 
     for fields in parse_flags( row["flags"] ).values():
@@ -145,7 +145,7 @@ def impute_interpolate( row, currentDate, history, today ) -> dict:
                 break
 
         #today's value if one is available. 
-        if field in today and pd.notna( today[field] ):
+        if field in today and pd.notna( today[field] ): # TODO: Fix this, today is all stocks, so it needs a ticker symbol
             next_value = float( today[field] )
 
         # try our best to average values if we can
