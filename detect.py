@@ -81,6 +81,30 @@ def detect_missing( row, currentDate, history, today ) -> list[str]:
     return flagged
 
 def detect_bar( row, currentDate, history, today ) -> list[str]:
+    # Ryan's suggestion
+    flagged = set()
+
+    # Higher value first
+    pairs = [
+        ( "dayHigh", "dayLow" ),
+        ( "dayHigh", "currentPrice" ),
+        ( "dayHigh", "open" ),
+        ( "currentPrice", "dayLow" ),
+        ( "open", "dayLow" ),
+    ]
+
+    for high, low in pairs:
+        a = row.get( high )
+        b = row.get( low )
+
+        if a is None or b is None or np.isnan( a ) or np.isnan( b ):
+            continue
+
+        if a < b:
+            flagged.update( [ high, low ] )
+
+    return sorted( flagged )
+
     # Flag prices that are outside the expected range.
     flagged = []
     prices = []
@@ -114,7 +138,7 @@ def detect_bar( row, currentDate, history, today ) -> list[str]:
             flagged.append( field )
 
         # Other prices should be between the high and low.
-        elif value > max( others ) or value < min( others ):
+        elif ( field in ( "open", "currentPrice" ) ) or ( value > max( others ) ) or ( value < min( others ) ):
             flagged.append( field )
 
     return flagged
