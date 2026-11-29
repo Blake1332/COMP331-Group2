@@ -1,6 +1,7 @@
 import argparse
 import pandas as pd
 from vars import START, LENGTH, SYMBOLS, COLUMNS, FIELDS
+from utils import bad_fields
 from pathlib import Path
 from datetime import timedelta
 from xfinance import info
@@ -71,9 +72,10 @@ def main( seed: int | None = None ):
             ) or None
 
             # Loop through all imputation techniques
+            affected = bad_fields( row )
             for name, imputor in IMPUTORS.items():
-                if flags:
-                    imputed = imputor( row, currentDate, history, today )
+                if affected:
+                    imputed = imputor( row, currentDate, history, today, affected )
 
                     for field, value in imputed.items():
                         row[f"{name}_{field}"] = value

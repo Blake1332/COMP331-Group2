@@ -45,12 +45,7 @@ def was_flagged(past, field):
     return False
 
 
-def impute_locf( row, currentDate, history, today ) -> dict:
-    affected = set()
-
-    for fields in parse_flags( row["flags"]).values():
-        affected.update( fields )
-
+def impute_locf( row, currentDate, history, today, affected ) -> dict:
     result = {}
 
     # Iterate back to last non-error value
@@ -65,13 +60,7 @@ def impute_locf( row, currentDate, history, today ) -> dict:
     return result
 
 
-def impute_mean(row, currentDate, history, today) -> dict:
-    # Find all fields that need to be replaced.
-    affected = set()
-
-    for fields in parse_flags(row["flags"]).values():
-        affected.update(fields)
-
+def impute_mean(row, currentDate, history, today, affected) -> dict:
     result = {}
 
     #last 10 previous records for the stock.
@@ -97,12 +86,7 @@ def impute_mean(row, currentDate, history, today) -> dict:
     return result
 
 
-def impute_median( row, currentDate, history, today ) -> dict:
-    affected = set()
-
-    for fields in parse_flags( row["flags"] ).values():
-        affected.update( fields )
-
+def impute_median( row, currentDate, history, today, affected ) -> dict:
     result = {}
     previous = history[ row["symbol"] ][-10:]
 
@@ -125,12 +109,7 @@ def impute_median( row, currentDate, history, today ) -> dict:
     return result
 
 
-def impute_interpolate( row, currentDate, history, today ) -> dict: 
-    affected = set()
-
-    for fields in parse_flags( row["flags"] ).values():
-        affected.update( fields )
-
+def impute_interpolate( row, currentDate, history, today, affected ) -> dict: 
     result = {}
 
     # estimate
@@ -160,17 +139,13 @@ def impute_interpolate( row, currentDate, history, today ) -> dict:
 
     return result
 
-def impute_linear_regression(row, currentDate, history, today) -> dict:
+def impute_linear_regression(row, currentDate, history, today, affected) -> dict:
     """Estimate flagged price fields using a multiple linear regression.
 
     For each target field, train on prior valid rows for this ticker. The other
     available price fields are predictors. Rows with missing or flagged target
     or predictor values are excluded from training.
     """
-    affected = set()
-    for fields in parse_flags(row.get("flags")).values():
-        affected.update(fields)
-
     result = {}
     price_fields = ["open", "dayHigh", "dayLow", "currentPrice"]
     past_rows = history.get(row.get("symbol"), [])
