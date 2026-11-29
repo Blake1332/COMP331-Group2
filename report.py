@@ -9,21 +9,43 @@ from utils import parse_flags, flagged_fields
 def divide( a, b ):
     return round( a / b, 4 ) if b else np.nan
 
-def summarize_detector( name: str, flagged: pd.Series, error: pd.Series ) -> dict:
-    tp = int((error & flagged).sum())
-    tn = int((~error & ~flagged).sum())
-    fp = int((~error & flagged).sum())
-    fn = int((error & ~flagged).sum())
+def changed_cells( df: pd.DataFrame ) -> dict:
+    # For each field: True where the value differs from the original
+    cells = {}
+
+    for field in FIELDS:
+        original = pd.to_numeric( df[f"og_{field}"], errors="coerce" )
+        current = pd.to_numeric( df[field], errors="coerce" )
+
+        cells[field] = ( current != original ) & ~( current.isna() & original.isna() )
+
+    return cells
+
+def summarize_detector( name: str, flagged: dict, changed: dict ) -> dict:
+    tp = 0
+    tn = 0
+    fp = 0
+    fn = 0
+
+    # Get sum of each field
+    for field in FIELDS:
+        flag = flagged[ field ]
+        change = changed[ field ]
+
+        tp += int( ( change & flag ).sum() )
+        tn += int( ( ~change & ~flag ).sum() )
+        fp += int( ( ~change & flag ).sum() )
+        fn += int( ( change & ~flag ).sum() )
 
     return {
         "detector": name,
-        "errors": int( error.sum() ),
-        "detected": int( flagged.sum() ),
+        "errors": int( tp + fn ),
+        "detected": int( tp + fp ),
         "caught": tp,
         "missed": fn,
         "false pos": fp,
         "true neg": tn,
-        "accuracy": divide( tp + tn, len( error ) ),
+        "accuracy": divide( tp + tn, tp + tn + fp + fn ),
         "precision": divide( tp, tp + fp ),
         "recall": divide( tp, tp + fn ),
         "f-score": divide( 2 * tp, 2 * tp + fp + fn ),
@@ -83,11 +105,16 @@ def main():
     any_flagged = df["flags"].fillna("").str.strip().ne("")
 
     # Detectors
-    detectors = [ summarize_detector( "ANY", any_flagged, error ) ]
+    changed = changed_cells( df )
+    fields_flagged = df["flags"].apply( flagged_fields )
+
+    any_cells = { field: fields_flagged.apply( lambda s: field in s) for field in FIELDS }
+
+    detectors = [ summarize_detector( "ANY", any_cells, changed ) ]
 
     for name in DETECTORS:
-        flagged = names.apply( lambda f: name in f )
-        detectors.append( summarize_detector( name, flagged, error ) )
+        cells = { field: names.apply( lambda f: field in f.get( name, [] ) ) for field in FIELDS }
+        detectors.append( summarize_detector( name, cells, changed ) )
 
     # Imputors
     caught = error & any_flagged
