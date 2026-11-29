@@ -252,14 +252,20 @@ def detect_peer( row, currentDate, history, today ) -> list[str]:
     return flagged
 
 
-def detect_all( row, currentDate, history, today ) -> list[str]:
+def detect_multi( row, currentDate, history, today ) -> list[str]:
     flagged = set()
 
-    for detector in DETECTORS.values():
-        if detector is not detect_all:
-            flagged.update( detector( row, currentDate, history, today ) )
+    run = [
+        detect_zero,
+        detect_missing,
+        detect_bar,
+        detect_outlier,
+    ]
 
-    return flagged
+    for detector in run:
+        flagged.update( detector( row, currentDate, history, today ) )
+
+    return sorted( flagged )
 
 DETECTORS = {
     "zero": detect_zero,
@@ -267,5 +273,4 @@ DETECTORS = {
     "bar": detect_bar,
     "outlier": detect_outlier,
     "peer": detect_peer,
-    "all": detect_all,
 }
