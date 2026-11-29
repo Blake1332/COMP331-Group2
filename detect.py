@@ -273,4 +273,5 @@ DETECTORS = {
     "bar": detect_bar,
     "outlier": detect_outlier,
     "peer": detect_peer,
+    "multi": detect_multi,
 }
