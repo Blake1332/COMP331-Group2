@@ -133,7 +133,7 @@ def inject( row ):
             ]
 
         if not possible:
-            return None
+            return ",".join( errors ) if errors else None
 
         count = seededRandom.randint( 1, min( MAX_ERRORS, len( possible ) ) )
 
