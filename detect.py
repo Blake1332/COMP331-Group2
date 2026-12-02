@@ -3,10 +3,6 @@ from utils import parse_flags
 from vars import FIELDS
 
 """
-Notes:
-- Ignore weekend/holiday rows? They will have no data
-- Create cheater method that just checks the error column?
-
 Data Info:
     Row
         Description: A single stock's data for the day.
