@@ -1,5 +1,5 @@
 import numpy as np
-from utils import parse_flags
+from utils import bad_fields, parse_flags
 from vars import FIELDS
 
 """
@@ -248,6 +248,17 @@ def detect_peer( row, currentDate, history, today ) -> list[str]:
     return flagged
 
 
+def detect_cheater( row, currentDate, history, today ) -> list[str]:
+    #  he is a cheater and can read the original data .if he missings some fields we are doing something wrong! This is a great validation check also
+    bad = bad_fields( row )
+    flagged = []
+
+    for field in FIELDS:
+        if field in bad:
+            flagged.append( field )
+
+    return flagged
+
 def detect_multi( row, currentDate, history, today ) -> list[str]:
     flagged = set()
 
@@ -269,5 +280,6 @@ DETECTORS = {
     "bar": detect_bar,
     "outlier": detect_outlier,
     "peer": detect_peer,
+    "cheater": detect_cheater,
     "multi": detect_multi,
 }
