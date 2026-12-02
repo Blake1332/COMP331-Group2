@@ -35,19 +35,39 @@ Data Info:
 def was_bad( past, field ):
     return field in bad_fields( past )
 
+def is_usable( row, field, positive=False ):
+    value = row.get( field )
+
+    if pd.isna( value ) or was_bad( row, field ):
+        return False
+
+    if positive and value <= 0:
+        return False
+
+    return True
+
+def last_usable( history, symbol, field, positive=False ):
+    for past in reversed( history.get( symbol, [] ) ):
+        if is_usable( past, field, positive ):
+            return float( past[field] )
+
+    return None
+
+def usable_values( rows, field ):
+    return [
+        float( past[field] )
+        for past in rows
+        if is_usable( past, field )
+    ]
+
 
 def impute_locf( row, currentDate, history, today, affected ) -> dict:
     result = {}
 
     # Iterate back to last non-error value
     for field in affected:
-        for past in reversed( history[ row["symbol"] ] ):
-            if pd.notna( past[field] ) and not was_bad( past, field ):
-                result[field] = float( past[field] )
-                break
-        else:
-                result[field] = None
-                
+        result[field] = last_usable( history, row["symbol"], field )
+
     return result
 
 
@@ -59,14 +79,7 @@ def impute_mean(row, currentDate, history, today, affected) -> dict:
 
     # mean
     for field in affected:
-        values = []
-
-        # if missing dont use
-        for past in previous:
-            value = past[field]
-
-            if pd.notna(value) and not was_bad( past, field ):
-                values.append( float( value ) )
+        values = usable_values( previous, field )
 
         # Use the average, if no previous values exist use none
         if len(values) > 0:
@@ -83,14 +96,7 @@ def impute_median( row, currentDate, history, today, affected ) -> dict:
 
     # last 10 previous records.
     for field in affected:
-        values = []
-
-        # if missing dont use
-        for past in previous:
-            value = past[field]
-
-            if pd.notna( value ) and not was_bad( past, field ):
-                values.append( float( value ) )
+        values = usable_values( previous, field )
 
         if len( values ) > 0:
             result[field] = float( pd.Series( values ).median() )
@@ -105,14 +111,8 @@ def impute_interpolate( row, currentDate, history, today, affected ) -> dict:
 
     # estimate
     for field in affected:
-        previous = None
+        previous = last_usable( history, row["symbol"], field )
         next_value = None
-
-        # last non-error value
-        for past in reversed( history[ row["symbol"] ] ):
-            if pd.notna( past[field] ) and not was_bad( past, field ):
-                previous = float( past[field] )
-                break
 
         #today's value if one is available. 
         if field in today and pd.notna( today[field] ): # TODO: Fix this, today is all stocks, so it needs a ticker symbol
@@ -145,8 +145,7 @@ def impute_linear_regression(row, currentDate, history, today, affected) -> dict
         predictors = [field for field in price_fields if field != target]
         usable_predictors = []
         for field in predictors:
-            value = row.get(field)
-            if pd.notna(value) and not was_bad(row, field):
+            if is_usable( row, field ):
                 usable_predictors.append(field)
 
         # Regression needs a usable target and at least one predictor today.
@@ -156,22 +155,20 @@ def impute_linear_regression(row, currentDate, history, today, affected) -> dict
 
         training_x, training_y = [], []
         for past in past_rows:
-            target_value = past.get(target)
-            if pd.isna(target_value) or was_bad(past, target):
+            if not is_usable( past, target ):
                 continue
 
             values = []
             complete = True
             for field in usable_predictors:
-                value = past.get(field)
-                if pd.isna(value) or was_bad(past, field):
+                if not is_usable( past, field ):
                     complete = False
                     break
-                values.append(float(value))
+                values.append( float( past[field] ) )
 
             if complete:
                 training_x.append(values)
-                training_y.append(float(target_value))
+                training_y.append( float( past[target] ) )
 
         # Require enough historical observations to fit a stable small model.
         if len(training_y) < max(8, len(usable_predictors) + 2):
