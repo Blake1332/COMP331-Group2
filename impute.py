@@ -207,11 +207,43 @@ def impute_cheater( row, currentDate, history, today, affected ) -> dict:
     return result
 
 
+def impute_sector( row, currentDate, history, today, affected ) -> dict:
+    # Apply the median percent change of the other stocks in this sector.
+    result = {}
+    sector = row.get( "sector" )
+
+    for field in affected:
+        base = last_usable( history, row.get( "symbol" ), field, positive=True )
+        changes = []
+
+        for other in today.values():
+            if other is row or pd.isna( sector ) or other.get( "sector" ) != sector:
+                continue
+
+            if not is_usable( other, field, positive=True ):
+                continue
+
+            other_base = last_usable( history, other.get( "symbol" ), field, positive=True )
+
+            if other_base is None:
+                continue
+
+            changes.append( float( other[field] ) / other_base - 1 )
+
+        if base is None or len( changes ) == 0:
+            result[field] = None
+        else:
+            result[field] = base * ( 1 + float( pd.Series( changes ).median() ) )
+
+    return result
+
+
 IMPUTORS = {
     "locf": impute_locf,
     "mean": impute_mean,
     "median": impute_median,
     "interpolate": impute_interpolate,
     "linear_regression": impute_linear_regression,
+    "sector_avg": impute_sector,
     "cheater": impute_cheater,
 }
