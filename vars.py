@@ -14,18 +14,23 @@ SYMBOLS = [
 ]
 
 COLUMNS = [
-        # xfinance
-        "symbol", "date", "errors", "shortName", "longName",
-        "quoteType", "currency", "exchange", "country",
-        "sector", "industry","open", "dayHigh", "dayLow",
-        "currentPrice", "originalPrice", "volume",
+    # Basic
+    "symbol", "date", "sector",
 
-        # Detect
-        "flags",
+    # Prices
+    "open", "dayHigh", "dayLow", "currentPrice", "originalPrice",
 
-        # Original
-        "og_open", "og_dayHigh", "og_dayLow", "og_currentPrice",
-        "og_originalPrice", "og_volume",
+    # Unused
+    # "shortName", "longName", "quoteType", "currency", "exchange", "country", "industry", "volume",
+
+    # Errors
+    "errors",
+
+    # Detect
+    "flags",
+
+    # Original (for imputor checking)
+    "og_open", "og_dayHigh", "og_dayLow", "og_currentPrice", "og_originalPrice",
 ]
 
 FIELDS = [
