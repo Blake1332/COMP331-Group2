@@ -104,7 +104,7 @@ def main():
 
     any_cells = { field: fields_flagged.apply( lambda s: field in s) for field in FIELDS }
 
-    detectors = [ summarize_detector( "ANY", any_cells, changed ) ]
+    detectors = []
 
     for name in DETECTORS:
         cells = { field: names.apply( lambda f: field in f.get( name, [] ) ) for field in FIELDS }

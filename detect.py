@@ -274,6 +274,16 @@ def detect_multi( row, currentDate, history, today ) -> list[str]:
 
     return sorted( flagged )
 
+def detect_any( row, currentDate, history, today ):
+    flagged = set()
+    
+    run = [ detector for detector in DETECTORS if detector != "any" ]
+    
+    for detector in run:
+        flagged.update( detector( row, currentDate, history, today ) )
+
+    return sorted( flagged )
+
 DETECTORS = {
     "zero": detect_zero,
     "missing": detect_missing,
@@ -282,4 +292,5 @@ DETECTORS = {
     "peer": detect_peer,
     "cheater": detect_cheater,
     "multi": detect_multi,
+    "any": detect_any,
 }
