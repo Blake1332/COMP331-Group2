@@ -44,8 +44,9 @@ def error_noise( row, fields, factor=None ):
     for field in fields:
         row[field] = row[field] * factor
 
-def error_scaling( row, fields ):
-    factor = seededRandom.choice( [0.01, 100] )
+def error_scaling( row, fields, factor=None ):
+    if factor is None:
+        factor = seededRandom.choice( [0.01, 100] )
 
     for field in fields:
         row[field] = row[field] * factor
@@ -60,7 +61,7 @@ ERRORS = {
 
 def apply_error( row, error, fields, factor=None ):
     # Errors with factor
-    if error in [ "outlier", "noise" ]:
+    if error in [ "outlier", "noise", "scaling" ]:
         ERRORS[error]( row, fields, factor )
     else:
         ERRORS[error]( row, fields )
@@ -83,7 +84,7 @@ def inject( row ):
 
         fields = burst["fields"]
 
-        apply_error( row, burst["error"], fields )
+        apply_error( row, burst["error"], fields, burst["factor"] )
 
         errors.append( f"burst:{burst['error']}:{','.join( fields )}")
 
@@ -111,6 +112,9 @@ def inject( row ):
         if error == "noise":
             factor = noise_factor()
 
+        if error == "scaling":
+                    factor = scaling_factor()
+
         apply_error( row, error, fields, factor )
         affected.update( fields )
 
@@ -121,6 +125,7 @@ def inject( row ):
                 "error": error,
                 "fields": fields,
                 "remaining": length - 1,
+                "factor": factor,
             }
     
     # Standard errors
@@ -175,3 +180,6 @@ def outlier_factor():
         seededRandom.uniform( 10, 50 ),
         seededRandom.uniform( 0.02, 0.1 )
     ] )
+
+def scaling_factor():
+    return seededRandom.choice( [ 0.01, 100 ] )
