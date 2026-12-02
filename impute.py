@@ -1,5 +1,5 @@
 import pandas as pd
-from utils import parse_flags
+from utils import parse_flags, bad_fields
 
 """
 Notes:
@@ -35,14 +35,8 @@ Data Info:
 
 """
 
-def was_flagged(past, field):
-    flags = parse_flags(past.get("flags"))
-
-    for names in flags.values():
-        if field in names:
-            return True
-
-    return False
+def was_bad( past, field ):
+    return field in bad_fields( past )
 
 
 def impute_locf( row, currentDate, history, today, affected ) -> dict:
@@ -51,7 +45,7 @@ def impute_locf( row, currentDate, history, today, affected ) -> dict:
     # Iterate back to last non-error value
     for field in affected:
         for past in reversed( history[ row["symbol"] ] ):
-            if pd.notna( past[field] ) and not was_flagged( past, field ):
+            if pd.notna( past[field] ) and not was_bad( past, field ):
                 result[field] = float( past[field] )
                 break
         else:
@@ -74,7 +68,7 @@ def impute_mean(row, currentDate, history, today, affected) -> dict:
         for past in previous:
             value = past[field]
 
-            if pd.notna(value) and not was_flagged( past, field ):
+            if pd.notna(value) and not was_bad( past, field ):
                 values.append( float( value ) )
 
         # Use the average, if no previous values exist use none
@@ -98,7 +92,7 @@ def impute_median( row, currentDate, history, today, affected ) -> dict:
         for past in previous:
             value = past[field]
 
-            if pd.notna( value ) and not was_flagged( past, field ):
+            if pd.notna( value ) and not was_bad( past, field ):
                 values.append( float( value ) )
 
         if len( values ) > 0:
@@ -119,7 +113,7 @@ def impute_interpolate( row, currentDate, history, today, affected ) -> dict:
 
         # last non-error value
         for past in reversed( history[ row["symbol"] ] ):
-            if pd.notna( past[field] ) and not was_flagged( past, field ):
+            if pd.notna( past[field] ) and not was_bad( past, field ):
                 previous = float( past[field] )
                 break
 
@@ -155,7 +149,7 @@ def impute_linear_regression(row, currentDate, history, today, affected) -> dict
         usable_predictors = []
         for field in predictors:
             value = row.get(field)
-            if pd.notna(value) and not was_flagged(row, field):
+            if pd.notna(value) and not was_bad(row, field):
                 usable_predictors.append(field)
 
         # Regression needs a usable target and at least one predictor today.
@@ -166,14 +160,14 @@ def impute_linear_regression(row, currentDate, history, today, affected) -> dict
         training_x, training_y = [], []
         for past in past_rows:
             target_value = past.get(target)
-            if pd.isna(target_value) or was_flagged(past, target):
+            if pd.isna(target_value) or was_bad(past, target):
                 continue
 
             values = []
             complete = True
             for field in usable_predictors:
                 value = past.get(field)
-                if pd.isna(value) or was_flagged(past, field):
+                if pd.isna(value) or was_bad(past, field):
                     complete = False
                     break
                 values.append(float(value))
