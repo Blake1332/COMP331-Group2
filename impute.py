@@ -195,10 +195,26 @@ def impute_linear_regression(row, currentDate, history, today, affected) -> dict
     return result
 
 
+def impute_cheater( row, currentDate, history, today, affected ) -> dict:
+    # Replace each flagged/affected field with the original value saved before injection. He is a cheater and knows the past and future ig
+    result = {}
+
+    for field in affected:
+        original = row.get( f"og_{field}" )
+
+        if pd.notna( original ):
+            result[field] = float( original )
+        else:
+            result[field] = None
+
+    return result
+
+
 IMPUTORS = {
     "locf": impute_locf,
     "mean": impute_mean,
     "median": impute_median,
     "interpolate": impute_interpolate,
-    "linear_regression": impute_linear_regression, 
+    "linear_regression": impute_linear_regression,
+    "cheater": impute_cheater,
 }
