@@ -22,7 +22,7 @@ if ($new) {
 
 # Run the detectors/imputors
 Write-Host "Importing stream..." -ForegroundColor Cyan
-python stream.py
+python stream.py @args
 
 # Display report
 Write-Host " ===== Report ===== " -ForegroundColor Cyan
