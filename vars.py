@@ -1,7 +1,7 @@
 from datetime import date
 
 START = date(2020,1,1)
-LENGTH = 365 * 5
+LENGTH = ( 365 * 5 ) + 2 # +2 is for leap years
 
 SYMBOLS = [
     "AAPL",
