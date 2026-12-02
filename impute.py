@@ -2,9 +2,6 @@ import pandas as pd
 from utils import parse_flags, bad_fields
 
 """
-Notes:
-- Create a cheater method that just uses the original values?
-
 Data Info:
     Row
         Description: A single stock's data for the day.

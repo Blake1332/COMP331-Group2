@@ -51,9 +51,7 @@ def summarize_detector( name: str, flagged: dict, changed: dict ) -> dict:
         "f-score": divide( 2 * tp, 2 * tp + fp + fn ),
     }
 
-def summarize_imputor( name: str, df: pd.DataFrame, flagged: pd.Series ) -> dict:
-    fields_flagged = df["flags"].apply( flagged_fields ) # Create series of each rows flagged fields
-
+def summarize_imputor( name: str, df: pd.DataFrame ) -> dict:
     actual = []
     predicted = []
     attempted = 0
@@ -62,10 +60,9 @@ def summarize_imputor( name: str, df: pd.DataFrame, flagged: pd.Series ) -> dict
         original = pd.to_numeric( df[f"og_{field}"], errors="coerce" )
         current = pd.to_numeric( df[field], errors="coerce" )
 
-        was_flagged = fields_flagged.apply( lambda s: field in s ) # Did detector flag the field?
         was_bad = ( current != original ) & ~( current.isna() & original.isna() ) # Was the field changed?
 
-        mask = flagged & was_flagged & was_bad
+        mask = was_bad
 
         attempted += int( mask.sum() )
 
@@ -99,10 +96,7 @@ def main():
 
     df = pd.read_parquet( "data/imported.parquet" )
 
-    error = df["errors"].notna() & ( df["errors"] != "None" )
     names = df["flags"].apply( parse_flags )
-
-    any_flagged = df["flags"].fillna("").str.strip().ne("")
 
     # Detectors
     changed = changed_cells( df )
@@ -117,8 +111,7 @@ def main():
         detectors.append( summarize_detector( name, cells, changed ) )
 
     # Imputors
-    caught = error & any_flagged
-    imputors = [ summarize_imputor( name, df, caught ) for name in IMPUTORS ]
+    imputors = [ summarize_imputor( name, df ) for name in IMPUTORS ]
 
     print( "Detectors" )
     print( pd.DataFrame( detectors ).to_string( index=False ) )
