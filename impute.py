@@ -106,30 +106,6 @@ def impute_median( row, currentDate, history, today, affected ) -> dict:
     return result
 
 
-def impute_interpolate( row, currentDate, history, today, affected ) -> dict: 
-    result = {}
-
-    # estimate
-    for field in affected:
-        previous = last_usable( history, row["symbol"], field )
-        next_value = None
-
-        #today's value if one is available. 
-        if field in today and pd.notna( today[field] ): # TODO: Fix this, today is all stocks, so it needs a ticker symbol
-            next_value = float( today[field] )
-
-        # try our best to average values if we can
-        if previous is not None and next_value is not None:
-            result[field] = ( previous + next_value ) / 2
-        elif previous is not None:
-            result[field] = previous
-        elif next_value is not None:
-            result[field] = next_value
-        else:
-            result[field] = None
-
-    return result
-
 def impute_linear_regression(row, currentDate, history, today, affected) -> dict:
     """Estimate flagged price fields using a multiple linear regression.
 
@@ -242,7 +218,6 @@ IMPUTORS = {
     "locf": impute_locf,
     "mean": impute_mean,
     "median": impute_median,
-    "interpolate": impute_interpolate,
     "linear_regression": impute_linear_regression,
     "sector_avg": impute_sector,
     "cheater": impute_cheater,
