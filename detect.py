@@ -277,8 +277,8 @@ def detect_multi( row, currentDate, history, today ) -> list[str]:
 def detect_any( row, currentDate, history, today ):
     flagged = set()
     
-    run = [ detector for detector in DETECTORS if detector != "any" ]
-    
+    run = [ detector for name, detector in DETECTORS.items() if name != "any" ]
+
     for detector in run:
         flagged.update( detector( row, currentDate, history, today ) )
 
