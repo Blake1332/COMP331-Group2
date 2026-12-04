@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 from utils import parse_flags, bad_fields
 
@@ -106,64 +107,81 @@ def impute_median( row, currentDate, history, today, affected ) -> dict:
     return result
 
 
-def impute_linear_regression(row, currentDate, history, today, affected) -> dict:
-    """Estimate flagged price fields using a multiple linear regression.
+def predict_time_trend( past_rows, currentDate, target, max_rows=20 ) -> float | None:
+    
+    points_x = []
+    points_y = []
 
-    For each target field, train on prior valid rows for this ticker. The other
-    available price fields are predictors. Rows with missing or flagged target
-    or predictor values are excluded from training.
-    """
+    recent = past_rows[-max_rows:]
+    total = len( recent )
+    for idx, past in enumerate( recent ):
+        if not is_usable( past, target ):
+            continue
+
+        past_date = past.get( "date" )
+        if currentDate is not None and past_date is not None:
+            x_val = float( ( past_date - currentDate ).days )
+        else:
+            x_val = float( idx - total )
+
+        points_x.append( x_val )
+        points_y.append( float( past[target] ) )
+
+    if len( points_y ) < 2:
+        return None
+
+    x = np.asarray( points_x, dtype=float )
+    y = np.asarray( points_y, dtype=float )
+    design = np.column_stack( ( np.ones( len( x ) ), x ) )
+    coefficients, _, _, _ = np.linalg.lstsq( design, y, rcond=None )
+    # Since today is offset 0 (t = 0), the predicted value is the intercept.
+    prediction = float( coefficients[0] )
+    return prediction if np.isfinite( prediction ) and prediction > 0 else None
+
+
+def impute_linear_regression(row, currentDate, history, today, affected) -> dict:
+
     result = {}
     price_fields = ["open", "dayHigh", "dayLow", "currentPrice"]
     past_rows = history.get(row.get("symbol"), [])
 
     for target in affected:
         predictors = [field for field in price_fields if field != target]
-        usable_predictors = []
-        for field in predictors:
-            if is_usable( row, field ):
-                usable_predictors.append(field)
+        usable_predictors = [field for field in predictors if is_usable( row, field )]
 
-        # Regression needs a usable target and at least one predictor today.
-        if not usable_predictors:
-            result[target] = None
-            continue
+        if usable_predictors:
+            training_x, training_y = [], []
+            for past in past_rows:
+                if not is_usable( past, target ):
+                    continue
 
-        training_x, training_y = [], []
-        for past in past_rows:
-            if not is_usable( past, target ):
-                continue
+                values = []
+                complete = True
+                for field in usable_predictors:
+                    if not is_usable( past, field ):
+                        complete = False
+                        break
+                    values.append( float( past[field] ) )
 
-            values = []
-            complete = True
-            for field in usable_predictors:
-                if not is_usable( past, field ):
-                    complete = False
-                    break
-                values.append( float( past[field] ) )
+                if complete:
+                    training_x.append(values)
+                    training_y.append( float( past[target] ) )
 
-            if complete:
-                training_x.append(values)
-                training_y.append( float( past[target] ) )
+            if len(training_y) >= max(8, len(usable_predictors) + 2):
+                try:
+                    x = np.asarray(training_x, dtype=float)
+                    y = np.asarray(training_y, dtype=float)
+                    design = np.column_stack((np.ones(len(x)), x))
+                    coefficients, _, _, _ = np.linalg.lstsq(design, y, rcond=None)
+                    current_x = np.asarray([float(row[field]) for field in usable_predictors])
+                    prediction = float(coefficients[0] + np.dot(coefficients[1:], current_x))
+                    result[target] = prediction if np.isfinite(prediction) else None
+                    continue
+                except (ValueError, TypeError, FloatingPointError):
+                    pass
 
-        # Require enough historical observations to fit a stable small model.
-        if len(training_y) < max(8, len(usable_predictors) + 2):
-            result[target] = None
-            continue
-
-        try:
-            import numpy as np
-            x = np.asarray(training_x, dtype=float)
-            y = np.asarray(training_y, dtype=float)
-            # Add an intercept column; least squares also handles correlated
-            # predictors without requiring an extra dependency such as sklearn.
-            design = np.column_stack((np.ones(len(x)), x))
-            coefficients, _, _, _ = np.linalg.lstsq(design, y, rcond=None)
-            current_x = np.asarray([float(row[field]) for field in usable_predictors])
-            prediction = float(coefficients[0] + np.dot(coefficients[1:], current_x))
-            result[target] = prediction if np.isfinite(prediction) else None
-        except (ValueError, TypeError, FloatingPointError):
-            result[target] = None
+        # Fallback when all price fields today are bad or cross-field history is too short.
+        result[target] = predict_time_trend( past_rows, currentDate, target )
 
     return result
 
