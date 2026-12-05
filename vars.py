@@ -7,6 +7,8 @@ SYMBOLS = [
     "AAPL",
     "AMZN",
     "GOOGL",
+    "META",
+    "NFLX",
     "COST",
     "KO",
     "NVDA",

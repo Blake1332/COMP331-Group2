@@ -6,7 +6,7 @@ if (-not $env:VIRTUAL_ENV) {
 
 # Run the detectors/imputors
 Write-Host "Importing stream..." -ForegroundColor Cyan
-python stream.py
+python stream.py @args
 
 # Display report
 Write-Host " ===== Report ===== " -ForegroundColor Cyan
