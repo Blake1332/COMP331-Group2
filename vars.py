@@ -20,7 +20,7 @@ COLUMNS = [
     "symbol", "date", "sector",
 
     # Prices
-    "open", "dayHigh", "dayLow", "currentPrice", "originalPrice",
+    "open", "dayHigh", "dayLow", "close", "originalPrice",
 
     # Unused
     # "shortName", "longName", "quoteType", "currency", "exchange", "country", "industry", "volume",
@@ -32,12 +32,12 @@ COLUMNS = [
     "flags",
 
     # Original (for imputor checking)
-    "og_open", "og_dayHigh", "og_dayLow", "og_currentPrice", "og_originalPrice",
+    "og_open", "og_dayHigh", "og_dayLow", "og_close", "og_originalPrice",
 ]
 
 FIELDS = [
     "open",
     "dayHigh",
     "dayLow",
-    "currentPrice",
+    "close",
 ]

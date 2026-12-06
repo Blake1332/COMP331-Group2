@@ -56,12 +56,12 @@ def info( ticker: str, date: date ) -> dict | None:
         "open": float(row["Open"]),
         "dayHigh": float(row["High"]),
         "dayLow": float(row["Low"]),
-        "currentPrice": float(row["Close"]),
+        "close": float(row["Close"]),
         "volume": int(row["Volume"]),
         "og_open": float(row["Open"]),
         "og_dayHigh": float(row["High"]),
         "og_dayLow": float(row["Low"]),
-        "og_currentPrice": float(row["Close"]),
+        "og_close": float(row["Close"]),
         "og_volume": int(row["Volume"]),
     } )
 

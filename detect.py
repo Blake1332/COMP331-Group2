@@ -83,9 +83,9 @@ def detect_bar( row, currentDate, history, today ) -> list[str]:
     # Higher value first
     pairs = [
         ( "dayHigh", "dayLow" ),
-        ( "dayHigh", "currentPrice" ),
+        ( "dayHigh", "close" ),
         ( "dayHigh", "open" ),
-        ( "currentPrice", "dayLow" ),
+        ( "close", "dayLow" ),
         ( "open", "dayLow" ),
     ]
 

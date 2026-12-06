@@ -142,7 +142,7 @@ def predict_time_trend( past_rows, currentDate, target, max_rows=20 ) -> float |
 def impute_linear_regression(row, currentDate, history, today, affected) -> dict:
 
     result = {}
-    price_fields = ["open", "dayHigh", "dayLow", "currentPrice"]
+    price_fields = ["open", "dayHigh", "dayLow", "close"]
     past_rows = history.get(row.get("symbol"), [])
 
     for target in affected:

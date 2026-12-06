@@ -76,7 +76,7 @@ def build_grid():
                 "open": 100.0,
                 "dayHigh": 110.0,
                 "dayLow": 90.0,
-                "currentPrice": 105.0,
+                "close": 105.0,
                 "volume": 1_000_000,
             }
 
