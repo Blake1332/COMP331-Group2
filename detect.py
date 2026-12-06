@@ -101,44 +101,6 @@ def detect_bar( row, currentDate, history, today ) -> list[str]:
 
     return sorted( flagged )
 
-    # Flag prices that are outside the expected range.
-    flagged = []
-    prices = []
-
-    # Collect all available prices.
-    for field in FIELDS:
-        value = row.get( field )
-
-        if value is None or value != value:
-            continue
-
-        prices.append( ( field, float( value ) ) )
-
-    # Check each price against the other prices.
-    for field, value in prices:
-        others = []
-
-        for name, other in prices:
-            if name != field:
-                others.append( other )
-
-        if len( others ) == 0:
-            continue
-
-        # The dayHigh should be the highest price.
-        if field == "dayHigh" and value < max( others ):
-            flagged.append( field )
-
-        # The dayLow should be the lowest price.
-        elif field == "dayLow" and value > min( others ):
-            flagged.append( field )
-
-        # Other prices should be between the high and low.
-        elif ( field in ( "open", "currentPrice" ) ) or ( value > max( others ) ) or ( value < min( others ) ):
-            flagged.append( field )
-
-    return flagged
-
 
 def detect_peer( row, currentDate, history, today ) -> list[str]:
     # Flag stocks that move 20% away from other stocks. this can be usefull as the stock market tends to be correlated or move together.
